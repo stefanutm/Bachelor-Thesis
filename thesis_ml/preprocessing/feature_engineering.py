@@ -1,0 +1,25 @@
+from __future__ import annotations
+from typing import Any
+
+METADATA = {"event_id", "timestamp", "source", "event_type", "severity", "label", "scenario_id"}
+
+
+def model_rows(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Flatten predictors while excluding identifiers and target/partition metadata."""
+    return [{**event["features"], "label": event["label"]} for event in events]
+
+
+def numeric_encoding(rows: list[dict[str, Any]]) -> tuple[list[dict[str, float | int | None]], dict[str, dict[str, int]]]:
+    """One-hot encode string categories with stable, sorted category maps."""
+    categories: dict[str, list[str]] = {}
+    for row in rows:
+        for key, value in row.items():
+            if isinstance(value, str) and key != "label":
+                categories.setdefault(key, []).append(value)
+    maps = {key: {value: index for index, value in enumerate(sorted(set(values)))}
+            for key, values in categories.items()}
+    encoded = []
+    for row in rows:
+        encoded.append({key: maps[key][value] if key in maps and isinstance(value, str) else value
+                        for key, value in row.items()})
+    return encoded, maps
