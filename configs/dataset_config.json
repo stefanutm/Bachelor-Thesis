@@ -1,0 +1,8 @@
+{
+  "rows": 500,
+  "seed": 42,
+  "start_time": "2025-01-01T00:00:00Z",
+  "sources": ["network", "auth", "endpoint", "ids", "firewall", "financial_impact", "security_budget", "business_continuity", "transaction"],
+  "label_weights": {"benign": 0.7, "suspicious": 0.2, "malicious-simulated": 0.1},
+  "currency": "EUR"
+}

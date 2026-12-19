@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bachelor-thesis-dataset-generator"
+version = "0.1.0"
+description = "Reproducible synthetic cybersecurity and economic-impact datasets for thesis experiments"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+parquet = ["pyarrow>=14"]
+reports = ["matplotlib>=3.8"]
+
+[project.scripts]
+thesis-dataset = "thesis_ml.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["thesis_ml*"]
