@@ -18,8 +18,8 @@ def impute_numeric(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], di
     return result, fills
 
 
-def standardize(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, dict[str, float]]]:
-    """Apply z-score scaling to numeric predictors and return fit parameters."""
+def fit_standardizer(train_rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
+    """Fit z-score parameters on training rows only."""
     from math import sqrt
     columns = {key for row in rows for key, value in row.items()
                if key != "label" and isinstance(value, (int, float))}
@@ -29,7 +29,17 @@ def standardize(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[
         mean = sum(values) / len(values) if values else 0.0
         scale = sqrt(sum((value - mean) ** 2 for value in values) / len(values)) if values else 0.0
         params[key] = {"mean": mean, "scale": scale or 1.0}
-    normalized = [{key: ((float(value) - params[key]["mean"]) / params[key]["scale"]
-                        if key in params and isinstance(value, (int, float)) else value)
-                  for key, value in row.items()} for row in rows]
-    return normalized, params
+    return params
+
+
+def apply_standardizer(rows: list[dict[str, Any]], params: dict[str, dict[str, float]]) -> list[dict[str, Any]]:
+    """Apply training parameters to train or held-out rows."""
+    return [{key: ((float(value) - params[key]["mean"]) / params[key]["scale"]
+                  if key in params and isinstance(value, (int, float)) else value)
+             for key, value in row.items()} for row in rows]
+
+
+def standardize(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, dict[str, float]]]:
+    """Convenience for exploratory work; use fit/apply after splitting for evaluation."""
+    params = fit_standardizer(rows)
+    return apply_standardizer(rows, params), params

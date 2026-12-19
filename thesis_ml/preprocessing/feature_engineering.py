@@ -10,7 +10,7 @@ def model_rows(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def numeric_encoding(rows: list[dict[str, Any]]) -> tuple[list[dict[str, float | int | None]], dict[str, dict[str, int]]]:
-    """One-hot encode string categories with stable, sorted category maps."""
+    """Fit category maps and one-hot encode rows. For evaluation, fit on train rows only."""
     categories: dict[str, list[str]] = {}
     for row in rows:
         for key, value in row.items():
@@ -18,6 +18,11 @@ def numeric_encoding(rows: list[dict[str, Any]]) -> tuple[list[dict[str, float |
                 categories.setdefault(key, []).append(value)
     maps = {key: {value: index for index, value in enumerate(sorted(set(values)))}
             for key, values in categories.items()}
+    return apply_one_hot(rows, maps), maps
+
+
+def apply_one_hot(rows: list[dict[str, Any]], maps: dict[str, dict[str, int]]) -> list[dict[str, float | int | None]]:
+    """Apply training category maps; unseen categories become all-zero columns."""
     encoded: list[dict[str, float | int | None]] = []
     for row in rows:
         result: dict[str, float | int | None] = {}
@@ -27,4 +32,4 @@ def numeric_encoding(rows: list[dict[str, Any]]) -> tuple[list[dict[str, float |
             else:
                 result[key] = value
         encoded.append(result)
-    return encoded, maps
+    return encoded
