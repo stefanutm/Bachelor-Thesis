@@ -1,0 +1,6 @@
+
+[parquet]
+pyarrow>=14
+
+[reports]
+matplotlib>=3.8

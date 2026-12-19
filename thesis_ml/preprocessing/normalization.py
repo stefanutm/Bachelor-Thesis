@@ -21,11 +21,11 @@ def impute_numeric(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], di
 def fit_standardizer(train_rows: list[dict[str, Any]]) -> dict[str, dict[str, float]]:
     """Fit z-score parameters on training rows only."""
     from math import sqrt
-    columns = {key for row in rows for key, value in row.items()
+    columns = {key for row in train_rows for key, value in row.items()
                if key != "label" and isinstance(value, (int, float))}
     params: dict[str, dict[str, float]] = {}
     for key in columns:
-        values = [float(row[key]) for row in rows if isinstance(row.get(key), (int, float))]
+        values = [float(row[key]) for row in train_rows if isinstance(row.get(key), (int, float))]
         mean = sum(values) / len(values) if values else 0.0
         scale = sqrt(sum((value - mean) ** 2 for value in values) / len(values)) if values else 0.0
         params[key] = {"mean": mean, "scale": scale or 1.0}
