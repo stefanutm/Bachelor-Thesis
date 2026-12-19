@@ -2,12 +2,13 @@ from __future__ import annotations
 import random
 from datetime import datetime
 from ..common import event, time_at
+from ..labeling import sample_label
 
 
 def generate(count: int, rng: random.Random, start: datetime) -> list[dict]:
     rows = []
     for i in range(count):
-        label = rng.choices(("benign", "suspicious", "malicious-simulated"), (.8, .15, .05))[0]
+        label = sample_label(rng, (.8, .15, .05))
         rows.append(event(rng, "synthetic_firewall", "firewall_decision", label, {
             "action": "deny" if label == "malicious-simulated" else rng.choice(("allow", "allow", "deny")),
             "protocol": rng.choice(("TCP", "UDP")),

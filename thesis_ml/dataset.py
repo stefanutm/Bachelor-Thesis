@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from .validation.dataset_validator import validate
+from .dataset_report import save_label_chart
 
 
 def merge(*collections: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -65,6 +66,9 @@ def export(events: list[dict[str, Any]], output_dir: str | Path, formats: tuple[
     report_path = out / "report.json"
     report_path.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     written.append(report_path)
+    chart_path = out / "label_distribution.png"
+    if save_label_chart(events, chart_path):
+        written.append(chart_path)
     manifest = {
         "dataset_version": "0.1.0",
         "seed": seed, "row_count": len(events), "schema_version": "1.0",

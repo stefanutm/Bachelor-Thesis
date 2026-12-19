@@ -18,8 +18,13 @@ def numeric_encoding(rows: list[dict[str, Any]]) -> tuple[list[dict[str, float |
                 categories.setdefault(key, []).append(value)
     maps = {key: {value: index for index, value in enumerate(sorted(set(values)))}
             for key, values in categories.items()}
-    encoded = []
+    encoded: list[dict[str, float | int | None]] = []
     for row in rows:
-        encoded.append({key: maps[key][value] if key in maps and isinstance(value, str) else value
-                        for key, value in row.items()})
+        result: dict[str, float | int | None] = {}
+        for key, value in row.items():
+            if key in maps and isinstance(value, str):
+                result.update({f"{key}__{category}": int(value == category) for category in maps[key]})
+            else:
+                result[key] = value
+        encoded.append(result)
     return encoded, maps

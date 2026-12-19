@@ -2,13 +2,14 @@ from __future__ import annotations
 import random
 from datetime import datetime
 from ..common import event, time_at
+from ..labeling import sample_label
 
 
 def generate(count: int, rng: random.Random, start: datetime) -> list[dict]:
     rows = []
     categories = ("policy", "anomaly", "scan_indicator", "unusual_volume")
     for i in range(count):
-        label = rng.choices(("benign", "suspicious", "malicious-simulated"), (0.78, .17, .05))[0]
+        label = sample_label(rng, (0.78, .17, .05))
         rows.append(event(rng, "synthetic_suricata", "ids_alert", label, {
             "signature_category": rng.choice(categories),
             "signature_id": f"SIM-{rng.randint(1000, 9999)}",

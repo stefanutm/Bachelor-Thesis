@@ -2,12 +2,13 @@ from __future__ import annotations
 import random
 from datetime import datetime
 from ..common import event, time_at
+from ..labeling import sample_label
 
 
 def generate(count: int, rng: random.Random, start: datetime) -> list[dict]:
     rows = []
     for i in range(count):
-        label = rng.choices(("benign", "suspicious", "malicious-simulated"), (0.82, 0.14, 0.04))[0]
+        label = sample_label(rng, (0.82, 0.14, 0.04))
         rows.append(event(rng, "synthetic_endpoint", "endpoint_telemetry", label, {
             "os_family": rng.choice(("windows", "linux")),
             "event_kind": rng.choice(("process_start", "service_change", "config_change", "resource_sample")),

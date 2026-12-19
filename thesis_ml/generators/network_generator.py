@@ -2,13 +2,14 @@ from __future__ import annotations
 import random
 from datetime import datetime
 from ..common import event, time_at
+from ..labeling import sample_label
 
 
 def generate(count: int, rng: random.Random, start: datetime) -> list[dict]:
     rows = []
     protocols = ("TCP", "UDP", "ICMP")
     for i in range(count):
-        label = rng.choices(("benign", "suspicious", "malicious-simulated"), (0.75, 0.18, 0.07))[0]
+        label = sample_label(rng, (0.75, 0.18, 0.07))
         anomaly = label != "benign"
         features = {
             "protocol": rng.choice(protocols),
