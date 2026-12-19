@@ -1,9 +1,0 @@
-Metadata-Version: 2.4
-Name: bachelor-thesis-dataset-generator
-Version: 0.1.0
-Summary: Reproducible synthetic cybersecurity and economic-impact datasets for thesis experiments
-Requires-Python: >=3.10
-Provides-Extra: parquet
-Requires-Dist: pyarrow>=14; extra == "parquet"
-Provides-Extra: reports
-Requires-Dist: matplotlib>=3.8; extra == "reports"
