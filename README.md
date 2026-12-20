@@ -30,14 +30,18 @@ The generator uses bounded, fictional IPv4 ranges and pseudonymous account IDs. 
 
 ```text
 thesis_ml/
-  generators/       network, auth, endpoint, IDS, firewall
-  economics/        incident impact, budgets, continuity, transactions, metrics
-  preprocessing/   cleaning and ML feature extraction
-  validation/       quality, leakage, and scenario split checks
-  dataset.py        merge, export, report, manifest
+  generators/       synthetic network, authentication, endpoint, IDS, firewall
+  processing/       cleaning, labels, and source merging
+  ml/               feature extraction, category encoding, normalization
+  validation/       schema quality, leakage, and scenario splitting
+  economics/        economic generators and incident/ALE/ROSI formulas
+  reporting/        statistics, charts, and CSV/JSON/Parquet export
   cli.py            reproducible end-to-end command
 configs/dataset_config.json
+docs/architecture.md
 ```
+
+Each directory owns one research concern. The current package provides dataset generation and preparation; trained ML models and lab product adapters are planned extensions and are not represented by placeholder modules.
 
 ## Schema and leakage rules
 

@@ -3,7 +3,7 @@ import random
 from datetime import datetime
 from ..common import event, time_at
 from .metrics import ale, incident_cost
-from ..labeling import sample_label
+from ..processing.labeling import sample_label
 
 
 def financial_impact(count: int, rng: random.Random, start: datetime) -> list[dict]:

@@ -5,32 +5,34 @@ import random
 
 import pytest
 
-from thesis_ml.dataset import export, merge
+from thesis_ml.processing.merging import merge
+from thesis_ml.reporting.export import export
 from thesis_ml.economics.metrics import ale, incident_cost, rosi
 from thesis_ml.economics import generators as economics
 from thesis_ml.generators import (
-    auth_generator,
-    firewall_generator,
-    ids_generator,
-    network_generator,
-    system_generator,
+    authentication,
+    endpoint,
+    firewall,
+    ids,
+    network,
 )
-from thesis_ml.preprocessing.feature_engineering import apply_one_hot, model_rows, numeric_encoding
-from thesis_ml.preprocessing.normalization import (
+from thesis_ml.ml.feature_engineering import apply_one_hot, model_rows, numeric_encoding
+from thesis_ml.ml.normalization import (
     apply_standardizer,
     fit_standardizer,
     impute_numeric,
 )
-from thesis_ml.validation.dataset_validator import split_by_scenario, validate
+from thesis_ml.validation.quality import validate
+from thesis_ml.validation.splitting import split_by_scenario
 
 
 START = datetime(2025, 1, 1, tzinfo=timezone.utc)
 GENERATORS = [
-    network_generator.generate,
-    auth_generator.generate,
-    system_generator.generate,
-    ids_generator.generate,
-    firewall_generator.generate,
+    network.generate,
+    authentication.generate,
+    endpoint.generate,
+    ids.generate,
+    firewall.generate,
     economics.financial_impact,
     economics.security_budget,
     economics.business_continuity,
@@ -109,7 +111,7 @@ def test_economic_formulas():
 
 
 def test_export_writes_dataset_report_and_hash_manifest(tmp_path):
-    events = network_generator.generate(5, random.Random(9), START)
+    events = network.generate(5, random.Random(9), START)
     manifest = export(events, tmp_path, formats=("csv", "json"), seed=9)
 
     assert len(list(csv.DictReader((tmp_path / "events.csv").open(encoding="utf-8-sig")))) == 5
