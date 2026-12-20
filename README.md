@@ -39,6 +39,7 @@ thesis_ml/
   cli.py            reproducible end-to-end command
 configs/dataset_config.json
 docs/architecture.md
+docs/research_context.md
 ```
 
 Each directory owns one research concern. The current package provides dataset generation and preparation; trained ML models and lab product adapters are planned extensions and are not represented by placeholder modules.
