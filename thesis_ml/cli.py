@@ -5,17 +5,18 @@ import json
 import random
 from pathlib import Path
 
-from .dataset import export, merge
+from .processing.merging import merge
+from .reporting.export import export
 from .economics import generators as econ
-from .generators import auth_generator, firewall_generator, ids_generator, network_generator, system_generator
-from .validation.dataset_validator import validate
+from .generators import authentication, endpoint, firewall, ids, network
+from .validation.quality import validate
 
 GENERATORS = {
-    "network": network_generator.generate,
-    "auth": auth_generator.generate,
-    "endpoint": system_generator.generate,
-    "ids": ids_generator.generate,
-    "firewall": firewall_generator.generate,
+    "network": network.generate,
+    "auth": authentication.generate,
+    "endpoint": endpoint.generate,
+    "ids": ids.generate,
+    "firewall": firewall.generate,
     "financial_impact": econ.financial_impact,
     "security_budget": econ.security_budget,
     "business_continuity": econ.business_continuity,

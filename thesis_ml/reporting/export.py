@@ -1,29 +1,13 @@
 from __future__ import annotations
-from collections import Counter
 import csv
 import hashlib
 import json
 from pathlib import Path
 from typing import Any
 
-from .validation.dataset_validator import validate
-from .dataset_report import save_label_chart
-
-
-def merge(*collections: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Merge source event lists and order them deterministically by timestamp then id."""
-    rows = [row for collection in collections for row in collection]
-    return sorted(rows, key=lambda row: (row["timestamp"], row["event_id"]))
-
-
-def report(events: list[dict[str, Any]]) -> dict[str, Any]:
-    labels = Counter(row.get("label", "invalid") for row in events)
-    sources = Counter(row.get("source", "unknown") for row in events)
-    types = Counter(row.get("event_type", "unknown") for row in events)
-    return {"row_count": len(events), "label_distribution": dict(sorted(labels.items())),
-            "source_distribution": dict(sorted(sources.items())),
-            "event_type_distribution": dict(sorted(types.items())),
-            "validation": validate(events)}
+from ..validation.quality import validate
+from .statistics import report
+from .distributions import save_label_chart
 
 
 def _sha(path: Path) -> str:
