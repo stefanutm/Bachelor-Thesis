@@ -26,3 +26,25 @@ tensorboard
 pydantic
 jsonschema
 pytest
+
+
+# Experiment tracking
+mlflow
+tensorboard
+
+# Dataset versioning
+dvc[s3]
+
+# Object storage client
+boto3
+minio
+
+# Testing
+pytest
+pytest-cov
+
+# Reproducibility and configuration
+pydantic
+pyyaml
+
+
