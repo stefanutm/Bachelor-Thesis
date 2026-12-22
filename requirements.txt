@@ -1,0 +1,28 @@
+
+# Data processing
+numpy
+pandas
+scipy
+pyarrow
+
+# Machine learning
+scikit-learn
+xgboost
+imbalanced-learn
+
+# Explainable AI
+shap
+captum
+
+# Visualization
+matplotlib
+seaborn
+
+# Experiment tracking
+mlflow
+tensorboard
+
+# Validation
+pydantic
+jsonschema
+pytest
