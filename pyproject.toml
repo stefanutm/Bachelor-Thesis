@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 parquet = ["pyarrow>=14"]
 reports = ["matplotlib>=3.8"]
+ml = ["scikit-learn>=1.4"]
 
 [project.scripts]
 thesis-dataset = "thesis_ml.cli:main"
