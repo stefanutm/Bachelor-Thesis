@@ -2,10 +2,13 @@ from datetime import datetime, timezone
 import csv
 import json
 import random
+import subprocess
+import sys
 
 import pytest
 
 from thesis_ml.processing.merging import merge
+from thesis_ml.processing.cleaning import clean_events
 from thesis_ml.reporting.export import export
 from thesis_ml.economics.metrics import ale, incident_cost, rosi
 from thesis_ml.economics import generators as economics
@@ -24,6 +27,7 @@ from thesis_ml.ml.normalization import (
 )
 from thesis_ml.validation.quality import validate
 from thesis_ml.validation.splitting import split_by_scenario
+from thesis_ml.integrations.suricata import import_eve_jsonl
 
 
 START = datetime(2025, 1, 1, tzinfo=timezone.utc)
@@ -61,6 +65,15 @@ def test_generator_merge_and_scenario_split_keep_groups_intact():
     assert len(train) + len(test) == len(events)
 
 
+def test_scenario_split_keeps_training_nonempty_for_high_fraction():
+    events = [
+        {"scenario_id": "a", "event_id": "1"},
+        {"scenario_id": "b", "event_id": "2"},
+    ]
+    train, test = split_by_scenario(events, test_fraction=.99)
+    assert len(train) == len(test) == 1
+
+
 def test_validator_detects_duplicate_ids_and_leaking_features():
     event = {
         "event_id": "same-id", "timestamp": "2025-01-01T00:00:00Z",
@@ -72,6 +85,22 @@ def test_validator_detects_duplicate_ids_and_leaking_features():
     assert not result["valid"]
     assert result["duplicate_event_ids"] == 1
     assert any("leakage" in issue for issue in result["issues"])
+
+
+def test_validator_returns_errors_for_malformed_inputs_and_checks_timestamps():
+    result = validate([None, {"event_id": "e", "timestamp": "bad", "source": "s", "event_type": "x",
+                             "severity": "low", "features": {}, "label": "benign", "scenario_id": "s1"}])
+    assert not result["valid"]
+    assert any("event must be an object" in issue for issue in result["issues"])
+    assert any("timestamp" in issue for issue in result["issues"])
+
+
+def test_cleaning_replaces_nonfinite_values_recursively():
+    event = {"event_id": "e", "timestamp": "2025-01-01T00:00:00Z", "source": "s",
+             "event_type": "x", "severity": "low", "label": "benign", "scenario_id": "a",
+             "features": {"nested": {"value": float("inf")}, "list": [float("nan")]}}
+    cleaned = clean_events([event])[0]
+    assert cleaned["features"] == {"nested": {"value": None}, "list": [None]}
 
 
 def test_model_features_exclude_event_envelope_and_one_hot_is_stable():
@@ -119,3 +148,25 @@ def test_export_writes_dataset_report_and_hash_manifest(tmp_path):
     assert (tmp_path / "report.json").exists()
     assert manifest["files"]["events.csv"]["sha256"]
     assert json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))["seed"] == 9
+
+
+def test_cli_reads_config_and_generates_expected_contract(tmp_path):
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"rows": 4, "seed": 2, "sources": ["network"],
+                                  "formats": ["csv", "json"]}), encoding="utf-8")
+    output = tmp_path / "generated"
+    result = subprocess.run([sys.executable, "-m", "thesis_ml", "--config", str(config),
+                             "--output", str(output)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert len(json.loads((output / "events.json").read_text(encoding="utf-8"))) == 4
+    assert all((output / name).exists() for name in ("events.csv", "manifest.json", "report.json"))
+
+
+def test_suricata_adapter_imports_local_jsonl_without_losing_provenance(tmp_path):
+    path = tmp_path / "eve.jsonl"
+    path.write_text(json.dumps({"timestamp": "2025-01-01T00:00:00Z", "event_type": "alert",
+                                "features": {"dest_port": 443}}) + "\n", encoding="utf-8")
+    events = import_eve_jsonl(path)
+    assert events[0]["source"] == "suricata_eve_export"
+    assert events[0]["features"]["dest_port"] == 443
+    assert validate(events)["valid"]
