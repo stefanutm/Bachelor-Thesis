@@ -1,0 +1,17 @@
+{
+  "model_name": "TinyCyber-1M",
+  "seed": 42,
+  "source_rows": 9000,
+  "sources": ["network", "auth", "endpoint", "ids", "firewall", "financial_impact", "security_budget", "business_continuity", "transaction"],
+  "vocab_size": 2048,
+  "max_length": 256,
+  "hidden_size": 128,
+  "num_hidden_layers": 2,
+  "num_attention_heads": 4,
+  "intermediate_size": 352,
+  "batch_size": 8,
+  "training_steps": 900,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "threads": 2
+}
