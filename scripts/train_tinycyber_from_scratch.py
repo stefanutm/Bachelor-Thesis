@@ -10,30 +10,26 @@ from tokenizers import Tokenizer, models, pre_tokenizers, trainers
 from transformers import LlamaConfig, LlamaForCausalLM, PreTrainedTokenizerFast
 
 from thesis_ml.cli import GENERATORS
+from thesis_ml.ml.tinycyber import load_events, sha256_file
+from thesis_ml.processing.merging import merge
+from thesis_ml.reporting.export import export
+from thesis_ml.validation.quality import validate
 
 
-def build_corpus(config: dict) -> list[str]:
-    rng = random.Random(config["seed"])
-    start = datetime(2025, 1, 1, tzinfo=timezone.utc)
-    sources = config["sources"]
-    base, remainder = divmod(config["source_rows"], len(sources))
-    events = []
-    for index, name in enumerate(sources):
-        count = base + (index < remainder)
-        events.extend(GENERATORS[name](count, rng, start))
+def build_corpus(events: list[dict]) -> list[str]:
     corpus = []
     for event in events:
         payload = json.dumps(event["features"], ensure_ascii=True, sort_keys=True)
         corpus.append(
-            "### Task: assess a synthetic cyber event.\n"
-            f"Source: {event['source']}\nType: {event['event_type']}\n"
-            f"Severity: {event['severity']}\nFeatures: {payload}\n"
-            f"Assessment: {event['label']}\n"
-            "This example is synthetic and is not evidence about a real system.\n"
+            "### Task: assess a synthetic cyber event.\\n"
+            f"Source: {event['source']}\\nType: {event['event_type']}\\n"
+            f"Severity: {event['severity']}\\nFeatures: {payload}\\n"
+            f"Assessment: {event['label']}\\n"
+            "This example is synthetic and is not evidence about a real system.\\n"
         )
         corpus.append(
             f"A {event['event_type']} event from {event['source']} has label {event['label']}. "
-            f"Its scenario is {event['scenario_id']}. Features: {payload}\n"
+            f"Its scenario is {event['scenario_id']}. Features: {payload}\\n"
         )
     corpus.extend([
         "Cybersecurity triage should preserve provenance, timestamps, and uncertainty. "
@@ -44,16 +40,38 @@ def build_corpus(config: dict) -> list[str]:
     return corpus
 
 
+def load_or_generate_dataset(config: dict, dataset_path: Path) -> list[dict]:
+    if dataset_path.exists():
+        return load_events(dataset_path)
+    rng = random.Random(config["seed"])
+    start = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    sources = config["sources"]
+    base, remainder = divmod(config["source_rows"], len(sources))
+    collections = []
+    for index, name in enumerate(sources):
+        count = base + (index < remainder)
+        if count:
+            collections.append(GENERATORS[name](count, rng, start))
+    events = merge(*collections)
+    quality = validate(events)
+    if not quality["valid"]:
+        raise RuntimeError("Generated dataset failed validation: " + "; ".join(quality["issues"]))
+    export(events, dataset_path.parent, ("json",), config["seed"])
+    return load_events(dataset_path)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/tinycyber_model.json")
     parser.add_argument("--output", default="artifacts/tinycyber-hf")
+    parser.add_argument("--dataset", default="datasets/synthetic/events.json",
+                        help="Existing canonical events.json dataset; generated through the project pipeline if absent")
     args = parser.parse_args()
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
     random.seed(cfg["seed"])
     torch.manual_seed(cfg["seed"])
     torch.set_num_threads(cfg.get("threads", 2))
-    corpus = build_corpus(cfg)
+    dataset_path = Path(args.dataset)\nevents = load_or_generate_dataset(cfg, dataset_path)\ncorpus = build_corpus(events)
 
     tokenizer = Tokenizer(models.BPE(unk_token="<unk>"))
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
@@ -100,7 +118,7 @@ def main() -> None:
     model.eval().save_pretrained(out, safe_serialization=True)
     hf_tokenizer.save_pretrained(out)
     metadata = {"name": cfg["model_name"], "trained_from_scratch": True,
-                "seed": cfg["seed"], "training_rows": len(corpus) // 2,
+                "seed": cfg["seed"], "training_rows": len(events),\n                "dataset_path": str(dataset_path), "dataset_sha256": sha256_file(dataset_path),\n                "dataset_sources": sorted({event["source"] for event in events}),\n                "dataset_label_counts": {label: sum(event["label"] == label for event in events)\n                                         for label in sorted({event["label"] for event in events})},
                 "tokenizer_vocab_size": vocab_size, "device": device,
                 "warning": "Synthetic-only toy model. Not suitable for operational triage."}
     (out / "training_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
