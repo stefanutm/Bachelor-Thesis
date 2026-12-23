@@ -21,15 +21,15 @@ def build_corpus(events: list[dict]) -> list[str]:
     for event in events:
         payload = json.dumps(event["features"], ensure_ascii=True, sort_keys=True)
         corpus.append(
-            "### Task: assess a synthetic cyber event.\\n"
-            f"Source: {event['source']}\\nType: {event['event_type']}\\n"
-            f"Severity: {event['severity']}\\nFeatures: {payload}\\n"
-            f"Assessment: {event['label']}\\n"
-            "This example is synthetic and is not evidence about a real system.\\n"
+            "### Task: assess a synthetic cyber event.\n"
+            f"Source: {event['source']}\nType: {event['event_type']}\n"
+            f"Severity: {event['severity']}\nFeatures: {payload}\n"
+            f"Assessment: {event['label']}\n"
+            "This example is synthetic and is not evidence about a real system.\n"
         )
         corpus.append(
             f"A {event['event_type']} event from {event['source']} has label {event['label']}. "
-            f"Its scenario is {event['scenario_id']}. Features: {payload}\\n"
+            f"Its scenario is {event['scenario_id']}. Features: {payload}\n"
         )
     corpus.extend([
         "Cybersecurity triage should preserve provenance, timestamps, and uncertainty. "
@@ -71,7 +71,8 @@ def main() -> None:
     random.seed(cfg["seed"])
     torch.manual_seed(cfg["seed"])
     torch.set_num_threads(cfg.get("threads", 2))
-    dataset_path = Path(args.dataset)\nevents = load_or_generate_dataset(cfg, dataset_path)\ncorpus = build_corpus(events)
+    dataset_path = Path(args.dataset)
+events = load_or_generate_dataset(cfg, dataset_path)\ncorpus = build_corpus(events)
 
     tokenizer = Tokenizer(models.BPE(unk_token="<unk>"))
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
