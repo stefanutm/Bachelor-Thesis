@@ -25,6 +25,8 @@ jobs:
       - name: Install training dependencies
         run: python -m pip install -r requirements-llm.txt
       - name: Train from random initialization
+        env:
+          PYTHONPATH: .
         run: python scripts/train_tinycyber_from_scratch.py --config configs/tinycyber_model.json --output artifacts/tinycyber-hf
       - name: Install GGUF converter dependencies
         run: python -m pip install -r llama.cpp/requirements/requirements-convert_hf_to_gguf.txt
