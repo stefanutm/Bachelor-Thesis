@@ -71,7 +71,7 @@ def main() -> None:
     random.seed(cfg["seed"])
     torch.manual_seed(cfg["seed"])
     torch.set_num_threads(cfg.get("threads", 2))
-        dataset_path = Path(args.dataset)
+    dataset_path = Path(args.dataset)
     events = load_or_generate_dataset(cfg, dataset_path)
     corpus = build_corpus(events)
 
