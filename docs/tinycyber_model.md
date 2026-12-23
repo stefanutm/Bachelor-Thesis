@@ -13,3 +13,19 @@ The local workstation currently has a 32-bit Python installation, so it cannot u
 This is a very small from-scratch model with a narrow synthetic corpus. The generated labels and features are correlated by scenario templates, so it can learn generator artifacts. It is a research demonstrator, not a capable cyber assistant, malware analyst, detector, or operational decision-maker. Do not use its outputs for incident response. Measure held-out scenario loss and task accuracy before making any quality claim.
 
 The `.gguf` format is used for compact inference with llama.cpp; conversion and quantization are separate from training and do not improve the model's knowledge. See the [llama.cpp model format and conversion documentation](https://github.com/ggml-org/llama.cpp/blob/master/docs/models.md) and [quantization documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md).
+
+## Connect the model to repository datasets
+
+Training reads the canonical events.json export from the dataset pipeline. If the selected file exists, that exact dataset is used; otherwise the training script generates the configured synthetic rows, validates them, and exports datasets/synthetic/events.json, manifest.json, and report.json before training. The training metadata records the dataset path, SHA-256, source names, and label counts. The workflow artifact bundles the dataset export and manifest used for that model build.
+
+To use another repository dataset export, pass --dataset:
+
+    python scripts/train_tinycyber_from_scratch.py --config configs/tinycyber_model.json --dataset datasets/synthetic/events.json --output artifacts/tinycyber-hf
+
+Score a canonical JSON or CSV export with llama.cpp installed:
+
+    python scripts/infer_tinycyber_dataset.py --dataset datasets/synthetic/events.json --model artifacts/TinyCyber-1M-Q4_K_M.gguf --llama-cli llama.cpp/build/bin/llama-cli --limit 25 --output reports/tinycyber_predictions.json
+
+On Windows, point --llama-cli at llama.cpp/build/bin/llama-cli.exe. Omit --limit to score every event. The report retains event IDs, timestamps, sources, scenario IDs, reference labels, and predictions. The prompt contains only source, event type, severity, and features; it excludes the reference label and scenario ID. When reference labels exist, the report calculates accuracy, macro-F1, per-class scores, and a confusion matrix. Dataset and model SHA-256 values plus the dataset manifest are included for provenance.
+
+Inference starts a llama-cli process for each event, so begin with --limit 25 for a quick check. These metrics measure agreement with synthetic labels; they are not evidence of performance on real security events.

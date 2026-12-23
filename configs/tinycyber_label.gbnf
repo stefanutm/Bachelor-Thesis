@@ -1,0 +1,1 @@
+root ::= [ \t]* ("benign" | "suspicious" | "malicious-simulated") [ \t\n]*

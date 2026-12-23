@@ -19,7 +19,7 @@ The command writes `events.csv`, `manifest.json`, and `report.json`. Optional Pa
 - Feature extraction that excludes identifiers, labels, and scenario metadata from model inputs.
 - Dataset validation, deterministic train/test splitting by scenario, CSV/JSON/optional Parquet export, SHA-256 manifest, and a summary report.
 - Explicitly illustrative economic calculations for incident cost, ALE, and ROSI.
-- An experimental from-scratch TinyCyber language model and an Actions workflow that exports a quantized GGUF artifact.
+- TinyCyber-1M trained from scratch on the canonical event dataset export, with a quantized GGUF build and dataset scoring CLI.
 
 ## Reproducibility and methodology
 
@@ -44,7 +44,7 @@ docs/research_context.md
 docs/tinycyber_model.md
 ```
 
-Each directory owns one research concern. The current package provides dataset generation and preparation; trained ML models and lab product adapters are planned extensions and are not represented by placeholder modules.
+Each directory owns one research concern. TinyCyber is a small synthetic-label text classification demonstrator; the other training and live-lab integrations remain separate research work.
 
 ## Schema and leakage rules
 
