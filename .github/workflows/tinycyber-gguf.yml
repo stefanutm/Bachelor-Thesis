@@ -37,7 +37,11 @@ jobs:
           path = Path("llama.cpp/conversion/base.py")
           source = path.read_text(encoding="utf-8")
           marker = "        if res is None:\\n"
-          registration = '        if chkhsh == "d135c076894d6e03428d330209723f8920e29777abe5e35330eff0c9d0d09e13":\\n            res = "gpt2"\\n\\n'
+          registration = "\\n".join([
+              '        if chkhsh == "d135c076894d6e03428d330209723f8920e29777abe5e35330eff0c9d0d09e13":',
+              '            res = "gpt2"',
+              "",
+          ]) + "\\n"
           if marker not in source:
               raise SystemExit("llama.cpp tokenizer registration point changed")
           path.write_text(source.replace(marker, registration + marker, 1), encoding="utf-8")
