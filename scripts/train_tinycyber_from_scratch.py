@@ -71,8 +71,8 @@ def main() -> None:
     random.seed(cfg["seed"])
     torch.manual_seed(cfg["seed"])
     torch.set_num_threads(cfg.get("threads", 2))
-    dataset_path = Path(args.dataset)
-events = load_or_generate_dataset(cfg, dataset_path)
+        dataset_path = Path(args.dataset)
+    events = load_or_generate_dataset(cfg, dataset_path)
     corpus = build_corpus(events)
 
     tokenizer = Tokenizer(models.BPE(unk_token="<unk>"))
@@ -120,7 +120,11 @@ events = load_or_generate_dataset(cfg, dataset_path)
     model.eval().save_pretrained(out, safe_serialization=True)
     hf_tokenizer.save_pretrained(out)
     metadata = {"name": cfg["model_name"], "trained_from_scratch": True,
-                "seed": cfg["seed"], "training_rows": len(events),\n                "dataset_path": str(dataset_path), "dataset_sha256": sha256_file(dataset_path),\n                "dataset_sources": sorted({event["source"] for event in events}),\n                "dataset_label_counts": {label: sum(event["label"] == label for event in events)\n                                         for label in sorted({event["label"] for event in events})},
+                "seed": cfg["seed"], "training_rows": len(events),
+                "dataset_path": str(dataset_path), "dataset_sha256": sha256_file(dataset_path),
+                "dataset_sources": sorted({event["source"] for event in events}),
+                "dataset_label_counts": {label: sum(event["label"] == label for event in events)
+                                         for label in sorted({event["label"] for event in events})},
                 "tokenizer_vocab_size": vocab_size, "device": device,
                 "warning": "Synthetic-only toy model. Not suitable for operational triage."}
     (out / "training_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
