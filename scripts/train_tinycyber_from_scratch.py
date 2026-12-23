@@ -10,7 +10,7 @@ from tokenizers import Tokenizer, models, pre_tokenizers, trainers
 from transformers import LlamaConfig, LlamaForCausalLM, PreTrainedTokenizerFast
 
 from thesis_ml.cli import GENERATORS
-from thesis_ml.ml.tinycyber import load_events, sha256_file
+from thesis_ml.ml.tinycyber import LABELS, load_events, sha256_file
 from thesis_ml.processing.merging import merge
 from thesis_ml.reporting.export import export
 from thesis_ml.validation.quality import validate
@@ -73,7 +73,10 @@ def main() -> None:
     torch.set_num_threads(cfg.get("threads", 2))
     dataset_path = Path(args.dataset)
     events = load_or_generate_dataset(cfg, dataset_path)
-    corpus = build_corpus(events)
+    training_events = [event for event in events if event.get("label") in LABELS]
+    if not training_events:
+        raise RuntimeError("The selected dataset contains no labelled events for supervised language-model training")
+    corpus = build_corpus(training_events)
 
     tokenizer = Tokenizer(models.BPE(unk_token="<unk>"))
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
@@ -120,11 +123,11 @@ def main() -> None:
     model.eval().save_pretrained(out, safe_serialization=True)
     hf_tokenizer.save_pretrained(out)
     metadata = {"name": cfg["model_name"], "trained_from_scratch": True,
-                "seed": cfg["seed"], "training_rows": len(events),
+                "seed": cfg["seed"], "training_rows": len(training_events),
                 "dataset_path": str(dataset_path), "dataset_sha256": sha256_file(dataset_path),
                 "dataset_sources": sorted({event["source"] for event in events}),
-                "dataset_label_counts": {label: sum(event["label"] == label for event in events)
-                                         for label in sorted({event["label"] for event in events})},
+                "dataset_label_counts": {label: sum(event["label"] == label for event in training_events)
+                                         for label in sorted({event["label"] for event in training_events})},
                 "tokenizer_vocab_size": vocab_size, "device": device,
                 "warning": "Synthetic-only toy model. Not suitable for operational triage."}
     (out / "training_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
