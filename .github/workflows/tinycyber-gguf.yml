@@ -2,7 +2,7 @@ name: Train TinyCyber from scratch and export GGUF
 
 on:
   push:
-    branches: ["codex/fix-tinycyber-gguf-build"]
+    branches: ["codex/connect-tinycyber-datasets"]
   workflow_dispatch:
 
 permissions:
