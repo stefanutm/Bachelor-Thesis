@@ -61,6 +61,10 @@ jobs:
           path: |
             artifacts/TinyCyber-1M-Q4_K_M.gguf
             artifacts/tinycyber-hf/training_metadata.json
+            datasets/synthetic/events.json
+            datasets/synthetic/manifest.json
+            datasets/synthetic/report.json
             configs/tinycyber_model.json
+            configs/tinycyber_label.gbnf
           if-no-files-found: error
           retention-days: 30
