@@ -46,9 +46,9 @@ def event_prompt(event: dict[str, Any]) -> str:
     """Build the inference prompt without IDs, scenario IDs, or the reference label."""
     features = json.dumps(event["features"], sort_keys=True, ensure_ascii=True)
     return (
-        "### Task: assess a synthetic cyber event.\\n"
-        f"Source: {event['source']}\\nType: {event['event_type']}\\n"
-        f"Severity: {event['severity']}\\nFeatures: {features}\\n"
+        "### Task: assess a synthetic cyber event.\n"
+        f"Source: {event['source']}\nType: {event['event_type']}\n"
+        f"Severity: {event['severity']}\nFeatures: {features}\n"
         "Assessment:"
     )
 
