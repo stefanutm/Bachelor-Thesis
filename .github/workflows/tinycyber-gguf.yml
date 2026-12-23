@@ -54,6 +54,16 @@ jobs:
         run: |
           llama.cpp/build/bin/llama-quantize artifacts/TinyCyber-1M-F16.gguf artifacts/TinyCyber-1M-Q4_K_M.gguf Q4_K_M
           llama.cpp/build/bin/llama-cli -m artifacts/TinyCyber-1M-Q4_K_M.gguf -p "Assess this synthetic authentication event:" -n 48 --no-display-prompt
+      - name: Score repository dataset export
+        env:
+          PYTHONPATH: .
+        run: >-
+          python scripts/infer_tinycyber_dataset.py
+          --dataset datasets/synthetic/events.json
+          --model artifacts/TinyCyber-1M-Q4_K_M.gguf
+          --llama-cli llama.cpp/build/bin/llama-cli
+          --limit 25
+          --output artifacts/tinycyber-dataset-evaluation.json
       - name: Publish model artifact
         uses: actions/upload-artifact@v4
         with:
@@ -61,6 +71,7 @@ jobs:
           path: |
             artifacts/TinyCyber-1M-Q4_K_M.gguf
             artifacts/tinycyber-hf/training_metadata.json
+            artifacts/tinycyber-dataset-evaluation.json
             datasets/synthetic/events.json
             datasets/synthetic/manifest.json
             datasets/synthetic/report.json
