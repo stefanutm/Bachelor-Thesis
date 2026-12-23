@@ -72,7 +72,8 @@ def main() -> None:
     torch.manual_seed(cfg["seed"])
     torch.set_num_threads(cfg.get("threads", 2))
     dataset_path = Path(args.dataset)
-events = load_or_generate_dataset(cfg, dataset_path)\ncorpus = build_corpus(events)
+events = load_or_generate_dataset(cfg, dataset_path)
+    corpus = build_corpus(events)
 
     tokenizer = Tokenizer(models.BPE(unk_token="<unk>"))
     tokenizer.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
