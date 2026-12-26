@@ -1,0 +1,29 @@
+{
+  "model_name": "TinyCyber-120M",
+  "seed": 42,
+  "source_rows": 9000,
+  "sources": [
+    "network",
+    "auth",
+    "endpoint",
+    "ids",
+    "firewall",
+    "financial_impact",
+    "security_budget",
+    "business_continuity",
+    "transaction"
+  ],
+  "vocab_size": 2048,
+  "max_length": 128,
+  "hidden_size": 896,
+  "num_hidden_layers": 12,
+  "num_attention_heads": 14,
+  "intermediate_size": 2432,
+  "batch_size": 1,
+  "gradient_accumulation_steps": 1,
+  "gradient_checkpointing": true,
+  "training_steps": 2000,
+  "learning_rate": 0.0001,
+  "weight_decay": 0.01,
+  "threads": 2
+}
