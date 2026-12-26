@@ -66,6 +66,7 @@ def main() -> None:
     parser.add_argument("--output", default="artifacts/tinycyber-hf")
     parser.add_argument("--dataset", default="datasets/synthetic/events.json",
                         help="Existing canonical events.json dataset; generated through the project pipeline if absent")
+    parser.add_argument("--max-steps", type=int, help="Override training steps for a short GPU smoke run")
     args = parser.parse_args()
     cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
     random.seed(cfg["seed"])
@@ -100,29 +101,37 @@ def main() -> None:
         num_attention_heads=cfg["num_attention_heads"], num_key_value_heads=cfg["num_attention_heads"],
         max_position_embeddings=length, bos_token_id=hf_tokenizer.bos_token_id,
         eos_token_id=hf_tokenizer.eos_token_id, pad_token_id=hf_tokenizer.pad_token_id,
-        tie_word_embeddings=False)
+        tie_word_embeddings=False, use_cache=False)
     model = LlamaForCausalLM(model_config)
+    if cfg.get("gradient_checkpointing", False):
+        model.gradient_checkpointing_enable()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model.to(device).train()
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg["learning_rate"],
                                   weight_decay=cfg.get("weight_decay", 0.01))
     sampler = random.Random(cfg["seed"])
-    for step in range(cfg["training_steps"]):
-        batch = [blocks[sampler.randrange(len(blocks))] for _ in range(cfg["batch_size"])]
-        ids = torch.tensor(batch, dtype=torch.long, device=device)
-        loss = model(input_ids=ids, labels=ids).loss
-        loss.backward()
+    accumulation = cfg.get("gradient_accumulation_steps", 1)
+    max_steps = getattr(args, "max_steps", None) or cfg["training_steps"]
+    for step in range(max_steps):
+        optimizer.zero_grad(set_to_none=True)
+        aggregate_loss = 0.0
+        for _ in range(accumulation):
+            batch = [blocks[sampler.randrange(len(blocks))] for _ in range(cfg["batch_size"])]
+            ids = torch.tensor(batch, dtype=torch.long, device=device)
+            loss = model(input_ids=ids, labels=ids).loss
+            (loss / accumulation).backward()
+            aggregate_loss += loss.item() / accumulation
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        optimizer.zero_grad(set_to_none=True)
         if (step + 1) % 100 == 0:
-            print(f"step={step + 1} loss={loss.item():.4f}", flush=True)
+            print(f"step={step + 1} loss={aggregate_loss:.4f}", flush=True)
 
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     model.eval().save_pretrained(out, safe_serialization=True)
     hf_tokenizer.save_pretrained(out)
     metadata = {"name": cfg["model_name"], "trained_from_scratch": True,
+                "parameter_count": sum(parameter.numel() for parameter in model.parameters()),
                 "seed": cfg["seed"], "training_rows": len(training_events),
                 "dataset_path": str(dataset_path), "dataset_sha256": sha256_file(dataset_path),
                 "dataset_sources": sorted({event["source"] for event in events}),
